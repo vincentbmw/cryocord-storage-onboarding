@@ -13,6 +13,7 @@
   "sales_officer",
   "workflow_state",
   "approved_by",
+  "approved_on",
   "discount_percent",
   "total_amount",
   "rejection_reason",
@@ -59,6 +60,12 @@
    "fieldtype": "Link",
    "label": "Approved By",
    "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
    "read_only": 1
   },
   {
