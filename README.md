@@ -50,6 +50,8 @@ The workflow manages the onboarding request lifecycle using the following state 
 *   **Normal Successful Path:** `Draft` → `Pending Approval` → `Approved` → `Ready` → `Closed`
 *   **Rejection Path:** `Draft` → `Pending Approval` → `Rejected` (where `Rejected` is a terminal state in this version).
 
+`Storage Agreement Request` is intentionally not a submittable DocType. All Workflow States use `docstatus = 0`, and the approval lifecycle is controlled entirely through the custom `workflow_state` field instead of Frappe's built-in submit/cancel mechanism. Keeping two overlapping state systems on the same DocType is a classic source of workflow bugs, especially when API writes, Desk workflow actions, and controller validation all touch the same record.
+
 ### Separation of Duties (Self-Approval Prevention)
 The `sales_officer` field is auto-set to the creator of the request and is protected against unauthorized user manipulation. The Python controller compares the current session user against this `sales_officer` field during approval or rejection transitions, throwing a permission error if they match.
 
@@ -68,7 +70,7 @@ The table below outlines how permissions and transitions are enforced across rol
 | :--- | :--- | :--- | :--- | :--- |
 | **Sales Officer** | `Sales Officer` | Read, Create, Edit Drafts | `Draft` → `Pending Approval` | **Role Permissions:** Limits creation & drafts.<br>**Workflow & Python:** Limits transitions & blocks self-approval. |
 | **Operations Manager** | `Operations Manager` | Read, Review, Approve/Reject, Mark Ready, Close | `Pending Approval` → `Approved`/`Rejected`<br>`Approved` → `Ready`<br>`Ready` → `Closed` | **Role Permissions:** Non-creation and non-deletion permissions.<br>**Workflow & Python:** Limits transitions, blocks self-approval, enforces field immutability. |
-| **System Manager** | `System Manager` | Full Read/Write Access | Full access | **Role Permissions:** Grants administrative actions. |
+| **System Manager** | `System Manager` | Administrative read/write on `Storage Agreement Request` only; no submit/cancel because the DocType is not submittable. `Storage Agreement Audit Log` remains read-only even for System Manager. | Administrative access to valid workflow transitions | **Role Permissions:** Grants administrative access to request records while preserving append-only audit log behavior; no role can directly write or delete audit log entries through the UI. |
 
 *Note: The `create` and `delete` permissions were explicitly removed from the `Operations Manager` role to enforce the Principle of Least Privilege (PoLP), as their primary responsibility is to review and process requests rather than create or destroy them.*
 
@@ -155,7 +157,7 @@ The whitelisted REST API endpoint retrieves a record's current state and its tra
 1.  Frappe scans `modules.txt` and python packages to locate all doctype schemas (`.json` files).
 2.  Schema changes are synced into the database (e.g., column addition, index creations).
 3.  Standard workflow and report fixtures (`is_standard: "Yes"`) are loaded or synchronized from files into the database.
-4.  Fixtures defined under `hooks.py` (Custom Fields, Workflow definitions) are synchronized on the site.
+4.  Fixtures defined under `hooks.py`, such as `Custom DocPerm` records and Workflow-related records, are synchronized on the site.
 
 ### Syncing Fixtures
 Fixtures are declared in `hooks.py` and exported using `bench export-fixtures`. They populate JSON files under the `fixtures/` directory, allowing them to be automatically imported on new deployments during `bench migrate`.
