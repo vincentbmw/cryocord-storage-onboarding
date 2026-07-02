@@ -39,8 +39,15 @@ class StorageAgreementRequest(Document):
 		if old_doc is None:
 			if not self.workflow_state:
 				self.workflow_state = "Draft"
-			if self.workflow_state != "Draft":
-				frappe.throw("New Storage Agreement Request documents must start in Draft state.")
+				return
+
+			transition = ("Draft", self.workflow_state)
+			if transition == ("Draft", "Draft"):
+				return
+			if transition not in VALID_WORKFLOW_TRANSITIONS:
+				frappe.throw(f"Workflow transition from Draft to {self.workflow_state} is not allowed.")
+
+			self.flags.audit_transition_after_insert = transition
 			return
 
 		old_state = old_doc.workflow_state or "Draft"
@@ -59,11 +66,22 @@ class StorageAgreementRequest(Document):
 		if transition in SELF_REVIEW_TRANSITIONS and frappe.session.user == self.sales_officer:
 			frappe.throw("Cannot approve/reject your own request.")
 
+		if new_state == "Rejected" and not (self.rejection_reason or "").strip():
+			frappe.throw("Rejection reason is required when rejecting a request.")
+
 		self._enforce_immutable_fields(old_doc, old_state, transition)
 
 		if new_state == "Approved":
-			self.approved_by = frappe.session.user
-			self.approved_on = now_datetime()
+			self._set_approval_details()
+
+		self._create_audit_log(old_state, new_state)
+
+	def after_insert(self) -> None:
+		transition = self.flags.get("audit_transition_after_insert")
+		if not transition:
+			return
+
+		self._create_audit_log(transition[0], transition[1])
 
 	def validate(self) -> None:
 		if not self.requested_packages:
@@ -137,3 +155,23 @@ class StorageAgreementRequest(Document):
 			}
 			normalized_rows.append(row_data)
 		return normalized_rows
+
+	def _set_approval_details(self) -> None:
+		self.approved_by = frappe.session.user
+		self.approved_on = now_datetime()
+
+	def _create_audit_log(self, from_state: str, to_state: str) -> None:
+		if not self.name:
+			return
+
+		frappe.get_doc(
+			{
+				"doctype": "Storage Agreement Audit Log",
+				"storage_agreement_request": self.name,
+				"from_state": from_state,
+				"to_state": to_state,
+				"action_by": frappe.session.user,
+				"action_on": now_datetime(),
+				"reason": self.rejection_reason if to_state == "Rejected" else None,
+			}
+		).insert(ignore_permissions=True)
