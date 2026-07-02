@@ -5,6 +5,10 @@ app_description = "Custom Frappe app for CryoCord-style CRM storage onboarding, 
 app_email = "vincentbenedict29@gmail.com"
 app_license = "mit"
 
+app_logo_url = "/assets/cryocord_storage_onboarding/images/logo.png"
+after_migrate = "cryocord_storage_onboarding.utils.after_migrate"
+
+
 fixtures = [
 	{
 		"dt": "Custom DocPerm",
