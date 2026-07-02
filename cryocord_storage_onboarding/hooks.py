@@ -9,6 +9,18 @@ fixtures = [
 	{
 		"dt": "Custom DocPerm",
 		"filters": [["parent", "=", "Customer"], ["role", "in", ["Sales Officer", "Operations Manager"]]],
+	},
+	{
+		"dt": "Workflow",
+		"filters": [["name", "=", "Storage Agreement Request Workflow"]],
+	},
+	{
+		"dt": "Workflow State",
+		"filters": [["name", "in", ["Draft", "Pending Approval", "Approved", "Rejected", "Ready", "Closed"]]],
+	},
+	{
+		"dt": "Workflow Action Master",
+		"filters": [["name", "in", ["Submit for Approval", "Approve", "Reject", "Mark Ready", "Close"]]],
 	}
 ]
 
