@@ -5,6 +5,13 @@ app_description = "Custom Frappe app for CryoCord-style CRM storage onboarding, 
 app_email = "vincentbenedict29@gmail.com"
 app_license = "mit"
 
+fixtures = [
+	{
+		"dt": "Custom DocPerm",
+		"filters": [["parent", "=", "Customer"], ["role", "in", ["Sales Officer", "Operations Manager"]]],
+	}
+]
+
 # Apps
 # ------------------
 
@@ -246,4 +253,3 @@ app_license = "mit"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-
